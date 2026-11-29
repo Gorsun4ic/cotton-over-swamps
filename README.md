@@ -1,4 +1,4 @@
-[readme_file.md](https://github.com/user-attachments/files/35578145/readme_file.md)# Multi-INT OSINT Threat & Emergency Monitoring Platform
+(https://github.com/user-attachments/files/35578145/readme_file.md)# Multi-INT OSINT Threat & Emergency Monitoring Platform
 
 A local **Multi-INT Fusion** OSINT platform for automated monitoring, spatio-temporal geocoding, kinematic tracking, verification, and tactical map visualization of aerial threats and emergencies from open sources.
 
