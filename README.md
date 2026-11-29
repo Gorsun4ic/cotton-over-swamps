@@ -55,7 +55,7 @@ A local **Multi-INT Fusion** OSINT platform for automated monitoring, spatio-tem
 
 1. **Clone the repository and navigate to the project directory:**
    ```bash
-   git clone [<repository-url>](https://github.com/Gorsun4ic/cotton-over-swamps.git)
+   git clone https://github.com/Gorsun4ic/cotton-over-swamps.git
    cd cotton-over-swamps
    ```
 
