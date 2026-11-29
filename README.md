@@ -39,10 +39,10 @@ A local **Multi-INT Fusion** OSINT platform for automated monitoring, spatio-tem
 * **Analytics & Exports:** Top active locations, threat-type breakdown, Excel/CSV reports, JSON channel export, and local **SQLite** database storage.
 
 ### Screenshots
-[img]<img width="3810" height="1970" alt="image" src="https://github.com/user-attachments/assets/4099b6af-b393-40e6-a16b-58be140dd271" />
-[img]<img width="3807" height="1975" alt="image" src="https://github.com/user-attachments/assets/c9b54967-f0c0-4691-acfc-c0d30dfa374d" />
-[img]<img width="609" height="794" alt="image" src="https://github.com/user-attachments/assets/ea642ed0-d91a-4e0e-9661-073a37943b14" />
-[img]<img width="569" height="1483" alt="image" src="https://github.com/user-attachments/assets/00e084a6-829c-4684-8dc8-b93e97b56d69" />
+<img width="3810" height="1970" alt="image" src="https://github.com/user-attachments/assets/4099b6af-b393-40e6-a16b-58be140dd271" />
+<img width="3807" height="1975" alt="image" src="https://github.com/user-attachments/assets/c9b54967-f0c0-4691-acfc-c0d30dfa374d" />
+<img width="609" height="794" alt="image" src="https://github.com/user-attachments/assets/ea642ed0-d91a-4e0e-9661-073a37943b14" />
+<img width="569" height="1483" alt="image" src="https://github.com/user-attachments/assets/00e084a6-829c-4684-8dc8-b93e97b56d69" />
 
 
 
