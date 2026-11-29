@@ -1,0 +1,1960 @@
+<!doctype html>
+<html lang="uk">
+	<head>
+		<meta charset="UTF-8" />
+		<title>AIR-OSINT // Fusion v4.0</title>
+		<link
+			rel="stylesheet"
+			href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+		<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+		<style>
+			* {
+				box-sizing: border-box;
+				margin: 0;
+				padding: 0;
+			}
+			body {
+				font-family: "Consolas", "Courier New", monospace;
+				background: #0a0e17;
+				color: #cbd5e1;
+				height: 100vh;
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+			}
+			header {
+				height: 54px;
+				background: #111827;
+				border-bottom: 1px solid #1f2937;
+				padding: 0 12px;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+			}
+			.left-head {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+			}
+			.brand {
+				color: #38bdf8;
+				font-weight: bold;
+				font-size: 13px;
+				white-space: nowrap;
+			}
+			.tabs {
+				display: flex;
+				gap: 5px;
+			}
+			.tab-btn {
+				background: #0f172a;
+				color: #94a3b8;
+				border: 1px solid #1e293b;
+				padding: 6px 10px;
+				border-radius: 4px;
+				cursor: pointer;
+				font-family: inherit;
+				font-size: 11px;
+			}
+			.tab-btn.active {
+				background: #0284c7;
+				color: #fff;
+				border-color: #38bdf8;
+				font-weight: bold;
+			}
+
+			.toolbar {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				font-size: 11px;
+			}
+			button {
+				background: #0284c7;
+				color: #fff;
+				border: none;
+				padding: 6px 9px;
+				border-radius: 4px;
+				cursor: pointer;
+				font-family: inherit;
+				font-size: 11px;
+				white-space: nowrap;
+			}
+			button:hover {
+				opacity: 0.9;
+			}
+			button.green {
+				background: #16a34a;
+			}
+			button.orange {
+				background: #c2410c;
+			}
+			button.purple {
+				background: #7c3aed;
+			}
+			button.secondary {
+				background: #1e293b;
+				border: 1px solid #334155;
+			}
+			button.danger {
+				background: #7f1d1d;
+			}
+			button.active-toggle {
+				background: #7c3aed;
+				border: 1px solid #c4b5fd;
+			}
+
+			select,
+			input[type="text"],
+			textarea {
+				background: #0f172a;
+				color: #e2e8f0;
+				border: 1px solid #334155;
+				padding: 5px 7px;
+				border-radius: 4px;
+				font-family: inherit;
+				font-size: 11px;
+			}
+
+			.view-section {
+				flex: 1;
+				display: none;
+				min-height: 0;
+			}
+			.view-section.active {
+				display: flex;
+				flex-direction: column;
+				min-height: 0;
+			}
+
+			.workspace {
+				flex: 1;
+				height: 100%;
+				display: grid;
+				grid-template-columns: 300px 1fr 420px;
+				grid-template-rows: minmax(0, 1fr);
+				min-height: 0;
+			}
+			.panel {
+				background: #0d131f;
+				border-right: 1px solid #1f2937;
+				display: flex;
+				flex-direction: column;
+				min-height: 0;
+			}
+			.panel.right {
+				border-right: none;
+				border-left: 1px solid #1f2937;
+			}
+			.panel-title {
+				padding: 8px 12px;
+				font-size: 11px;
+				color: #38bdf8;
+				border-bottom: 1px solid #1f2937;
+				text-transform: uppercase;
+				background: #111827;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+			}
+			.box {
+				padding: 9px;
+				border-bottom: 1px solid #1f2937;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				background: #111827;
+			}
+			.row {
+				display: flex;
+				gap: 6px;
+			}
+			.row input {
+				flex: 1;
+			}
+
+			.feed {
+				flex: 1;
+				overflow-y: auto;
+				padding: 8px;
+				display: flex;
+				flex-direction: column;
+				gap: 7px;
+			}
+			.post-card {
+				background: #111827;
+				border: 1px solid #1f2937;
+				border-left: 3px solid #38bdf8;
+				padding: 7px 9px;
+				border-radius: 3px;
+				font-size: 11px;
+				line-height: 1.4;
+			}
+			.post-card.NOISE {
+				border-left-color: #475569;
+				opacity: 0.65;
+			}
+			.post-card.SUMMARY {
+				border-left-color: #a855f7;
+			}
+			.post-meta {
+				color: #64748b;
+				font-size: 10px;
+				margin-bottom: 4px;
+				display: flex;
+				justify-content: space-between;
+			}
+			.post-meta a {
+				color: #38bdf8;
+				text-decoration: none;
+			}
+
+			.center-col {
+				flex: 1;
+				height: 100%;
+				display: flex;
+				flex-direction: column;
+				min-height: 0;
+				position: relative;
+			}
+			#map {
+				flex: 1;
+				width: 100%;
+				height: 100%;
+				min-height: 400px;
+				background: #070b12;
+			}
+			#map.dark-tiles .leaflet-tile-pane {
+				filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%)
+					saturate(35%);
+			}
+
+			.map-controls {
+				position: absolute;
+				top: 12px;
+				right: 12px;
+				z-index: 900;
+				background: rgba(13, 19, 31, 0.94);
+				border: 1px solid #1f2937;
+				padding: 8px 10px;
+				border-radius: 5px;
+				font-size: 11px;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+			}
+			.map-controls label {
+				display: flex;
+				align-items: center;
+				gap: 5px;
+				cursor: pointer;
+			}
+
+			.legend {
+				position: absolute;
+				bottom: 14px;
+				left: 14px;
+				z-index: 900;
+				background: rgba(13, 19, 31, 0.92);
+				border: 1px solid #1f2937;
+				padding: 8px 11px;
+				border-radius: 5px;
+				font-size: 10px;
+				line-height: 1.6;
+			}
+			.dot {
+				display: inline-block;
+				width: 9px;
+				height: 9px;
+				border-radius: 50%;
+				margin-right: 5px;
+			}
+
+			.subtabs {
+				display: flex;
+				background: #111827;
+				border-bottom: 1px solid #1f2937;
+			}
+			.subtab {
+				flex: 1;
+				text-align: center;
+				padding: 8px 2px;
+				font-size: 11px;
+				cursor: pointer;
+				color: #94a3b8;
+				border-bottom: 2px solid transparent;
+			}
+			.subtab.active {
+				color: #38bdf8;
+				border-bottom-color: #38bdf8;
+				background: #0d131f;
+				font-weight: bold;
+			}
+			.subpane {
+				flex: 1;
+				display: none;
+				flex-direction: column;
+				min-height: 0;
+			}
+			.subpane.active {
+				display: flex;
+			}
+
+			.dossier {
+				flex: 1;
+				overflow-y: auto;
+				padding: 9px;
+				font-size: 11px;
+			}
+			.ev-item {
+				background: #111827;
+				border: 1px solid #1f2937;
+				padding: 8px;
+				border-radius: 4px;
+				margin-bottom: 7px;
+				cursor: pointer;
+			}
+			.ev-item:hover,
+			.ev-item.selected {
+				border-color: #38bdf8;
+				background: #132036;
+			}
+
+			.inspector {
+				border-top: 1px solid #1f2937;
+				background: #0b111d;
+				padding: 10px;
+				max-height: 60%;
+				overflow-y: auto;
+				font-size: 11px;
+				display: flex;
+				flex-direction: column;
+				gap: 7px;
+			}
+			.src-box {
+				background: #111827;
+				border: 1px solid #1e293b;
+				border-left: 3px solid #38bdf8;
+				padding: 6px 8px;
+				border-radius: 3px;
+				margin-top: 5px;
+				line-height: 1.4;
+			}
+			.src-box.nasa {
+				border-left-color: #fb923c;
+			}
+
+			/* Before/After Swipe Comparator */
+			.compare-box {
+				background: #111827;
+				border: 1px solid #334155;
+				border-radius: 4px;
+				padding: 8px;
+				margin-bottom: 10px;
+			}
+			.swipe-wrap {
+				position: relative;
+				width: 100%;
+				aspect-ratio: 1 / 1;
+				margin-top: 6px;
+				border: 1px solid #334155;
+				border-radius: 4px;
+				overflow: hidden;
+				background: #070b12;
+			}
+			.swipe-wrap img {
+				position: absolute;
+				top: 0;
+				left: 0;
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+			}
+			.swipe-divider {
+				position: absolute;
+				top: 0;
+				bottom: 0;
+				width: 2px;
+				background: #38bdf8;
+				pointer-events: none;
+				box-shadow: 0 0 6px #000;
+			}
+			.sat-card {
+				background: #111827;
+				border: 1px solid #1e293b;
+				padding: 8px;
+				border-radius: 4px;
+				margin-bottom: 8px;
+			}
+			.sat-card img {
+				width: 100%;
+				aspect-ratio: 1 / 1;
+				object-fit: cover;
+				border-radius: 4px;
+				margin-top: 6px;
+				border: 1px solid #334155;
+				cursor: pointer;
+				background: #070b12;
+			}
+
+			.tag {
+				display: inline-block;
+				padding: 1px 6px;
+				border-radius: 3px;
+				font-size: 10px;
+				font-weight: bold;
+			}
+			.tag.UAV {
+				background: #78350f;
+				color: #fcd34d;
+			}
+			.tag.MISSILE,
+			.tag.STRIKE,
+			.tag.CORRELATED_STRIKE,
+			.tag.TG_STRIKE,
+			.tag.POI_THERMAL {
+				background: #7f1d1d;
+				color: #fecaca;
+			}
+			.tag.AIR_DEFENSE,
+			.tag.CONFIRMED {
+				background: #14532d;
+				color: #86efac;
+			}
+			.tag.NASA_THERMAL,
+			.tag.NEW {
+				background: #9a3412;
+				color: #fed7aa;
+			}
+			.tag.MANUAL {
+				background: #4c1d95;
+				color: #ddd6fe;
+			}
+			.tag.FALSE_ALARM {
+				background: #1e293b;
+				color: #94a3b8;
+			}
+
+			.analytics-box {
+				padding: 12px;
+				font-size: 11px;
+				overflow-y: auto;
+			}
+			.bar-row {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				margin-top: 6px;
+			}
+			.bar-name {
+				width: 130px;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.bar-track {
+				flex: 1;
+				background: #1e293b;
+				height: 8px;
+				border-radius: 2px;
+				overflow: hidden;
+			}
+			.bar-fill {
+				background: #38bdf8;
+				height: 100%;
+			}
+			.status-line {
+				font-size: 11px;
+				color: #94a3b8;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+				max-width: 220px;
+			}
+
+			.channels-page {
+				flex: 1;
+				padding: 24px;
+				overflow-y: auto;
+				max-width: 1050px;
+				margin: 0 auto;
+				width: 100%;
+			}
+			.ch-card {
+				background: #111827;
+				border: 1px solid #1f2937;
+				border-radius: 6px;
+				padding: 18px;
+				margin-bottom: 18px;
+			}
+			.ch-card h2 {
+				font-size: 14px;
+				color: #38bdf8;
+				margin-bottom: 12px;
+				text-transform: uppercase;
+			}
+			table {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: 12px;
+				margin-top: 10px;
+			}
+			th,
+			td {
+				padding: 9px 10px;
+				border-bottom: 1px solid #1f2937;
+				text-align: left;
+			}
+			th {
+				color: #64748b;
+				font-size: 11px;
+				text-transform: uppercase;
+			}
+			.err-txt {
+				color: #f87171;
+				font-size: 11px;
+			}
+			.ok-txt {
+				color: #4ade80;
+				font-size: 11px;
+			}
+      .drop-zone {
+      border: 1.5px dashed #38bdf8;
+      background: #0f172a;
+      padding: 10px;
+      text-align: center;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #7dd3fc;
+      font-size: 11px;
+    }
+    .drop-zone.dragover { background: #1e3a5f; border-color: #fff; }
+    .media-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 5px; }
+    .media-card {
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 4px;
+      padding: 5px;
+      font-size: 10px;
+    }
+    .media-card img {
+      width: 100%;
+      height: 85px;
+      object-fit: cover;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .eta-label {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+		</style>
+	</head>
+	<body>
+		<header>
+			<div class="left-head">
+				<div class="brand">AIR-OSINT // FUSION v4.0</div>
+				<div class="tabs">
+					<button
+						class="tab-btn active"
+						id="tabBtnMap"
+						onclick="switchTab('map')"
+						>🗺 Мапа</button
+					>
+					<button
+						class="tab-btn"
+						id="tabBtnChannels"
+						onclick="switchTab('channels')"
+						>📡 Канали TG</button
+					>
+				</div>
+			</div>
+			<div class="status-line" id="statusLine">Готовий</div>
+			<div class="toolbar">
+				<label
+					>ТГ:
+					<select id="hoursFilter" onchange="loadState()">
+						<option value="6">6 год</option>
+						<option value="24">24 год</option>
+						<option value="48" selected>48 год</option>
+						<option value="168">7 дн</option>
+					</select>
+				</label>
+        <button class="secondary" id="btnSched" onclick="toggleScheduler()">⏱ Авто: ВКЛ</button>
+				<button class="green" onclick="fetchNow()">🔄 Оновити TG</button>
+				<label
+					>NASA:
+					<select id="nasaWindow">
+						<option value="24h" selected>24 год</option>
+						<option value="48h">48 год</option>
+						<option value="7d">7 днів</option>
+					</select>
+				</label>
+				<button class="orange" onclick="fetchNasa()">🔥 NASA FIRMS</button>
+				<button class="secondary" onclick="loadDemo()">🧪 Демо</button>
+				<button class="secondary" onclick="window.location = '/api/export'"
+					>📊 Excel</button
+				>
+				<button class="danger" onclick="clearAll()">Очистити</button>
+			</div>
+		</header>
+
+		<div class="view-section active" id="viewMap">
+			<div class="workspace">
+				<div class="panel">
+					<div class="panel-title">
+						<span>Фільтр стрічки ТГ</span>
+						<span
+							id="filterStats"
+							style="color: #94a3b8; font-size: 10px"></span>
+					</div>
+					<div class="box">
+						<select id="feedFilter" onchange="loadState()">
+							<option value="relevant" selected
+								>🎯 Тільки загрози / удари</option
+							>
+							<option value="alerts_plus_summary"
+								>📋 Загрози + Зведення/Відбій</option
+							>
+							<option value="all">🌪 Усі пости без фільтра</option>
+						</select>
+						<div class="row">
+							<input
+								id="manualText"
+								type="text"
+								placeholder="Тест: БПЛА над Тулой, курс на Москву" />
+							<button class="secondary" onclick="sendManual()">OK</button>
+						</div>
+					</div>
+
+					<div class="panel-title">
+						<span>Пости з каналів</span>
+						<span id="postCount">0</span>
+					</div>
+					<div class="feed" id="rawFeed"></div>
+				</div>
+
+				<div class="center-col">
+					<div class="map-controls">
+						<div class="row">
+							<select id="basemapSel" onchange="changeBasemap()">
+								<option value="osm_dark" selected>🌑 Темна OSM</option>
+								<option value="esri_dark">🗺 Темна Esri (резерв)</option>
+								<option value="esri_sat">🛰 Супутник Esri (~0.5м)</option>
+							</select>
+							<button
+								class="secondary"
+								id="btnCreateInc"
+								onclick="toggleCreateMode()"
+								>📍 Інцидент</button
+							>
+							<button
+								class="secondary"
+								id="btnCreatePoi"
+								onclick="togglePoiMode()"
+								>🏭 + POI</button
+							>
+						</div>
+						<div class="row">
+							<button
+								class="purple"
+								style="flex: 1"
+								onclick="discoverOverpassPois()"
+								>🌐 Знайти об'єкти OSM у цьому районі (15 км)</button
+							>
+						</div>
+						<label
+							><input
+								type="checkbox"
+								id="chkInc"
+								checked
+								onchange="renderMap()" />
+							🚨 Інциденти (≥80%)</label
+						>
+						<label
+							><input
+								type="checkbox"
+								id="chkPoi"
+								checked
+								onchange="renderMap()" />
+							🏭 Стратегічні POI (<span id="poiBadge">0</span>)</label
+						>
+						<label
+							><input
+								type="checkbox"
+								id="chkNasa"
+								checked
+								onchange="renderMap()" />
+							🔥 Теплові точки NASA (<span id="nasaBadge">0</span>)</label
+						>
+						<label
+							><input
+								type="checkbox"
+								id="chkTg"
+								checked
+								onchange="renderMap()" />
+							📡 Вектори та події ТГ</label
+						>
+            <label><input type="checkbox" id="chkEta" checked onchange="renderMap()" /> ⏱ ETA-кільця підльоту (вітер 120м)</label>
+            <label><input type="checkbox" id="chkMedia" checked onchange="renderMap()" /> 📸 EXIF-фото на мапі (<span id="mediaBadge">0</span>)</label>
+					</div>
+
+					<div id="map" class="dark-tiles"></div>
+
+					<div class="legend">
+						<div
+							><span class="dot" style="background: #a855f7"></span>POI (НПЗ /
+							Аеродром / ТЕЦ) + радіус</div
+						>
+						<div
+							><span class="dot" style="background: #f59e0b"></span>Рух БПЛА /
+							Вектор ТГ (1 пост)</div
+						>
+						<div
+							><span class="dot" style="background: #ef4444"></span>Удар /
+							Інцидент (NEW)</div
+						>
+						<div
+							><span class="dot" style="background: #fb923c"></span>Теплова
+							сигнатура NASA FIRMS</div
+						>
+						<div
+							><span class="dot" style="background: #22c55e"></span>ППО /
+							Підтверджено (CONFIRMED)</div
+						>
+						<div style="color: #38bdf8; margin-top: 2px"
+							>--- Зшитий маршрут (кілька постів у часі)</div
+						>
+					</div>
+				</div>
+
+				<div class="panel right">
+					<div class="subtabs">
+						<div
+							class="subtab active"
+							id="rtInc"
+							onclick="switchRightTab('inc')"
+							>🚨 Інцид. (<span id="incCnt">0</span>)</div
+						>
+						<div class="subtab" id="rtTg" onclick="switchRightTab('tg')"
+							>📡 ТГ (<span id="objCnt">0</span>)</div
+						>
+						<div class="subtab" id="rtSat" onclick="switchRightTab('sat')"
+							>🛰 Супутник</div
+						>
+						<div class="subtab" id="rtAn" onclick="switchRightTab('an')"
+							>📊 Звіт</div
+						>
+					</div>
+
+					<div class="subpane active" id="paneInc">
+						<div class="box" style="padding: 7px 10px">
+							<select id="incStatusFilter" onchange="renderIncidents()">
+								<option value="ALL">Усі статуси інцидентів</option>
+								<option value="CONFIRMED">✅ Підтверджені (CONFIRMED)</option>
+								<option value="NEW">🆕 Нові (NEW)</option>
+								<option value="FALSE_ALARM">⚪ Хибні (FALSE_ALARM)</option>
+							</select>
+						</div>
+						<div class="dossier" id="incidentsList"></div>
+						<div
+							class="inspector"
+							id="incInspector"
+							style="display: none"></div>
+					</div>
+
+					<div class="subpane" id="paneTg">
+						<div class="dossier" id="dossierBox"></div>
+					</div>
+
+					<div class="subpane" id="paneSat">
+						<div class="box">
+							<div style="font-size: 11px; color: #38bdf8"
+								><b>Sentinel-2 (10м) • Шторка До/Після • Diff</b></div
+							>
+							<div id="satTargetLabel" style="font-size: 10px; color: #94a3b8"
+								>Клікніть на точку NASA FIRMS, POI або інцидент</div
+							>
+							<div class="row">
+								<select
+									id="satRadiusSel"
+									onchange="reloadCurrentSat()"
+									style="flex: 1">
+									<option value="0.4">0.4 км (800×800 м - макс. зум)</option>
+									<option value="0.8">0.8 км (1.6×1.6 км - об'єкт)</option>
+									<option value="1.5" selected
+										>1.5 км (3×3 км - промзона)</option
+									>
+									<option value="2.5">2.5 км (5×5 км)</option>
+									<option value="6.0">6.0 км (район)</option>
+								</select>
+								<select id="satModeSel" onchange="reloadCurrentSat()">
+                  <option value="true" selected>🎨 Оптика (True Color)</option>
+                  <option value="swir">🔥 Оптика SWIR (Пожежі)</option>
+                  <option value="sar">📡 Радар Sentinel-1 SAR (Крізь хмари)</option>
+                </select>
+							</div>
+							<div class="row">
+								<button class="purple" style="flex: 1" onclick="zoomEsriMax()"
+									>🔍 Макс. зум Esri (~0.5м)</button
+								>
+								<button class="secondary" onclick="clearSatOverlay()"
+									>🧹 Зняти</button
+								>
+							</div>
+              <div class="row" style="align-items:center;">
+                 <span style="font-size:10px; color:#94a3b8;">В інцидент:</span>
+                  <select id="satTargetIncSel" style="flex:1;"></select>
+              </div>
+						</div>
+						<div class="dossier" id="sentinelTabBox">
+							<div style="color: #64748b; padding: 10px">
+								Оберіть теплову точку NASA, POI або інцидент для порівняння «До
+								/ Після» та пошуку змін.
+							</div>
+						</div>
+					</div>
+
+					<div class="subpane" id="paneAn">
+						<div class="analytics-box" id="analyticsBox"></div>
+					</div>
+				</div>
+			</div>
+		</div> </body
+></html>
+<div class="view-section" id="viewChannels">
+  <div class="channels-page">
+    <div class="ch-card">
+      <h2>Додати публічний Telegram-канал</h2>
+      <div class="row" style="max-width: 700px">
+        <input id="newChName" type="text" placeholder="@channel або https://t.me/channel" />
+        <input id="newChNote" type="text" placeholder="Нотатка (напр. Москва / Бєлгород)" />
+        <button onclick="addChannel()">+ Додати</button>
+      </div>
+    </div>
+
+    <div class="ch-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">Збережені канали моніторингу</h2>
+        <div style="display:flex; gap:8px;">
+          <button class="green" onclick="saveChannelsConfig()">💾 Зберегти налаштування</button>
+          <button class="secondary" onclick="window.location='/api/channels/export'">⬇ Експорт JSON</button>
+          <button class="secondary" onclick="document.getElementById('importFile').click()">⬆ Імпорт JSON</button>
+          <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importChannelsJson(event)" />
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Активний</th>
+            <th>Канал</th>
+            <th>Нотатка</th>
+            <th>Постів / Корисних</th>
+            <th>Остання перевірка / Статус</th>
+            <th>Дія</th>
+          </tr>
+        </thead>
+        <tbody id="channelsTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  let state = { channels: [], objects: [], stitched_tracks: [], nasa_fires: [], pois: [], incidents: [], raw_posts: [], analytics: {} };
+  let selectedIncId = null;
+  let clickMode = null; // null | "incident" | "poi"
+  let currentSatTarget = null;
+  let lastSatScenes = [];
+  let lastDiffImgUrl = null;
+  let lastDiffBounds = null;
+
+  const map = L.map("map").setView([52.5, 38.5], 5);
+  const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap",
+    maxZoom: 18
+  });
+  const esriStreetLayer = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    { attribution: "&copy; Esri", maxZoom: 18 }
+  );
+  const esriSatLayer = L.tileLayer(
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    { attribution: "&copy; Esri World Imagery", maxZoom: 19 }
+  );
+  let activeBaseLayer = osmLayer.addTo(map);
+
+  const satOverlayLayer = L.layerGroup().addTo(map);
+  let sarTileLayer = null;
+  const poiLayer = L.layerGroup().addTo(map);
+  const tracksLayer = L.layerGroup().addTo(map);
+  const vectorsLayer = L.layerGroup().addTo(map);
+  const nasaLayer = L.layerGroup().addTo(map);
+  const incLayer = L.layerGroup().addTo(map);
+  const etaLayer = L.layerGroup().addTo(map);
+  const mediaLayer = L.layerGroup().addTo(map);
+
+  const COLORS = {
+    UAV: "#f59e0b",
+    MISSILE: "#ef4444",
+    STRIKE: "#dc2626",
+    AIR_DEFENSE: "#22c55e"
+  };
+
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function switchTab(tab) {
+    document.getElementById("viewMap").classList.toggle("active", tab === "map");
+    document.getElementById("viewChannels").classList.toggle("active", tab === "channels");
+    document.getElementById("tabBtnMap").classList.toggle("active", tab === "map");
+    document.getElementById("tabBtnChannels").classList.toggle("active", tab === "channels");
+    if (tab === "map") setTimeout(() => map.invalidateSize(), 60);
+  }
+
+  function switchRightTab(pane) {
+    ["inc", "tg", "sat", "an"].forEach(k => {
+      const cap = k.charAt(0).toUpperCase() + k.slice(1);
+      document.getElementById(`rt${cap}`).classList.toggle("active", k === pane);
+      document.getElementById(`pane${cap}`).classList.toggle("active", k === pane);
+    });
+  }
+
+  function changeBasemap() {
+    const val = document.getElementById("basemapSel").value;
+    const mapEl = document.getElementById("map");
+    map.removeLayer(activeBaseLayer);
+    if (val === "osm_dark") {
+      activeBaseLayer = osmLayer.addTo(map);
+      mapEl.classList.add("dark-tiles");
+    } else if (val === "esri_dark") {
+      activeBaseLayer = esriStreetLayer.addTo(map);
+      mapEl.classList.add("dark-tiles");
+    } else {
+      activeBaseLayer = esriSatLayer.addTo(map);
+      mapEl.classList.remove("dark-tiles");
+    }
+  }
+
+  function zoomEsriMax() {
+    if (!currentSatTarget) return;
+    document.getElementById("basemapSel").value = "esri_sat";
+    changeBasemap();
+    map.setView([currentSatTarget.lat, currentSatTarget.lon], 16);
+  }
+
+  function updateClickButtons() {
+    const bInc = document.getElementById("btnCreateInc");
+    const bPoi = document.getElementById("btnCreatePoi");
+    bInc.classList.toggle("active-toggle", clickMode === "incident");
+    bPoi.classList.toggle("active-toggle", clickMode === "poi");
+    bInc.innerText = clickMode === "incident" ? "📍 Клікни мапу!" : "📍 Інцидент";
+    bPoi.innerText = clickMode === "poi" ? "🏭 Клікни мапу!" : "🏭 + POI";
+    document.getElementById("map").style.cursor = clickMode ? "crosshair" : "";
+  }
+
+  function toggleCreateMode() {
+    clickMode = (clickMode === "incident") ? null : "incident";
+    updateClickButtons();
+  }
+
+  function togglePoiMode() {
+    clickMode = (clickMode === "poi") ? null : "poi";
+    updateClickButtons();
+  }
+
+  map.on("click", async (e) => {
+    if (!clickMode) return;
+    const mode = clickMode;
+    clickMode = null;
+    updateClickButtons();
+
+    if (mode === "incident") {
+      const title = prompt("Назва інциденту:", "Підозрілий об'єкт / Ураження");
+      if (!title) return;
+      const notes = prompt("Коментар оператора (необов'язково):", "") || "";
+      await createIncidentAt(title, e.latlng.lat, e.latlng.lng, notes);
+    } else if (mode === "poi") {
+      const name = prompt("Назва об'єкта (НПЗ / Аеродром / ПС):", "Новий стратегічний об'єкт");
+      if (!name) return;
+      const category = prompt("Категорія (REFINERY / AIRFIELD / POWER / INDUSTRIAL):", "REFINERY") || "REFINERY";
+      const res = await fetch("/api/pois/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, category: category.toUpperCase(), lat: e.latlng.lat, lon: e.latlng.lng, radius_km: 2.5 })
+      });
+      state = await res.json();
+      document.getElementById("statusLine").innerText = `🏭 Додано об'єкт: ${name}`;
+      renderAll();
+    }
+  });
+
+  async function discoverOverpassPois() {
+    const center = map.getCenter();
+    if (map.getZoom() < 8) {
+      document.getElementById("statusLine").innerText = "⚠️ Наблизьте карту до міста/району (zoom ≥ 8) для пошуку POI";
+      map.setZoom(9);
+    }
+    document.getElementById("statusLine").innerText = "🌐 Запит OpenStreetMap Overpass API (15 км)...";
+    const res = await fetch("/api/pois/overpass", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lat: center.lat, lon: center.lng, radius_km: 15.0 })
+    });
+    state = await res.json();
+    const rep = state.overpass_report || {};
+    document.getElementById("statusLine").innerText = rep.error
+      ? `✖ Помилка Overpass: ${rep.error}`
+      : `🌐 Знайдено та додано об'єктів OSM: +${rep.added || 0}`;
+    renderAll();
+  }
+
+  async function deletePoi(poiId) {
+    const res = await fetch(`/api/pois/${poiId}`, { method: "DELETE" });
+    state = await res.json();
+    renderAll();
+  }
+
+  async function createIncidentAt(title, lat, lon, notes = "") {
+    const res = await fetch("/api/incidents/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, lat, lon, notes })
+    });
+    state = await res.json();
+    switchRightTab("inc");
+    renderAll();
+    if (state.incidents.length > 0) {
+      const newest = state.incidents.reduce((a, b) => (a.id > b.id ? a : b));
+      selectIncident(newest.id);
+    }
+  }
+
+  async function loadState() {
+    const hrs = document.getElementById("hoursFilter").value;
+    const ff = document.getElementById("feedFilter").value;
+    const res = await fetch(`/api/state?hours=${hrs}&feed_filter=${ff}`);
+    state = await res.json();
+    renderAll();
+  }
+
+  async function fetchNow() {
+    const hrs = document.getElementById("hoursFilter").value;
+    const ff = document.getElementById("feedFilter").value;
+    document.getElementById("statusLine").innerText = "Парсинг активних каналів...";
+    const res = await fetch(`/api/fetch?hours=${hrs}&feed_filter=${ff}`, { method: "POST" });
+    state = await res.json();
+    const rep = state.fetch_report || {};
+    document.getElementById("statusLine").innerText = `TG: +${rep.new_posts || 0} постів, +${rep.new_events || 0} подій`;
+    renderAll();
+  }
+async function fetchNasa() {
+    const hrs = document.getElementById("hoursFilter").value;
+    const ff = document.getElementById("feedFilter").value;
+    const win = document.getElementById("nasaWindow").value;
+    document.getElementById("statusLine").innerText = `Завантаження NASA FIRMS (${win})...`;
+    const res = await fetch(`/api/firms/fetch?window=${win}&hours=${hrs}&feed_filter=${ff}`, { method: "POST" });
+    state = await res.json();
+    const rep = state.firms_report || {};
+    const errTxt = (rep.errors && rep.errors.length) ? ` (помилки: ${rep.errors.join(", ")})` : "";
+    document.getElementById("statusLine").innerText = `🔥 NASA (${win}): ${rep.loaded || 0} точок${errTxt}`;
+    switchRightTab("inc");
+    renderAll();
+  }
+
+  async function addChannel() {
+    const nameEl = document.getElementById("newChName");
+    const noteEl = document.getElementById("newChNote");
+    const channel = nameEl.value.trim();
+    if (!channel) return;
+    document.getElementById("statusLine").innerText = `Додавання та парсинг ${channel}...`;
+    const res = await fetch("/api/channels", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel, note: noteEl.value.trim() })
+    });
+    if (res.ok) {
+      state = await res.json();
+      nameEl.value = "";
+      noteEl.value = "";
+      const rep = state.fetch_report || {};
+      document.getElementById("statusLine").innerText = `Додано @${state.added} (+${rep.new_posts || 0} постів)`;
+      renderAll();
+    } else {
+      const err = await res.json();
+      alert(err.detail || "Помилка додавання каналу");
+    }
+  }
+
+  async function saveChannelsConfig() {
+    const rows = document.querySelectorAll("#channelsTableBody tr[data-username]");
+    const payload = [];
+    rows.forEach(tr => {
+      payload.push({
+        username: tr.dataset.username,
+        enabled: tr.querySelector(".ch-enable").checked,
+        note: tr.querySelector(".ch-note").value
+      });
+    });
+    const res = await fetch("/api/channels/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channels: payload })
+    });
+    state = await res.json();
+    document.getElementById("statusLine").innerText = "✅ Налаштування каналів збережено";
+    renderAll();
+  }
+
+  async function removeChannel(ch) {
+    const res = await fetch(`/api/channels/${encodeURIComponent(ch)}`, { method: "DELETE" });
+    state = await res.json();
+    renderAll();
+  }
+
+  function importChannelsJson(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const list = JSON.parse(e.target.result);
+        const res = await fetch("/api/channels/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ channels: list })
+        });
+        state = await res.json();
+        document.getElementById("statusLine").innerText = `✅ Імпортовано ${list.length} каналів`;
+        renderAll();
+      } catch (err) {
+        alert("Помилка читання JSON файлу");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  async function sendManual() {
+    const inp = document.getElementById("manualText");
+    const text = inp.value.trim();
+    if (!text) return;
+    const res = await fetch("/api/manual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text })
+    });
+    state = await res.json();
+    inp.value = "";
+    if (state.parsed_count > 0) {
+      document.getElementById("statusLine").innerText = `✅ Додано об'єктів: ${state.parsed_count}`;
+      if (state.objects.length > 0) {
+        map.setView([state.objects[0].origin_lat, state.objects[0].origin_lon], 7);
+      }
+    } else {
+      document.getElementById("statusLine").innerText = "⚠️ Не розпізнано місто або тип загрози";
+    }
+    renderAll();
+  }
+
+  async function loadDemo() {
+    const res = await fetch("/api/demo", { method: "POST" });
+    state = await res.json();
+    document.getElementById("statusLine").innerText = "Завантажено демо-сценарій + високовпевнені інциденти";
+    renderAll();
+  }
+
+  async function clearAll() {
+    const res = await fetch("/api/clear", { method: "POST" });
+    state = await res.json();
+    selectedIncId = null;
+    clearSatOverlay();
+    document.getElementById("incInspector").style.display = "none";
+    document.getElementById("statusLine").innerText = "Події та інциденти очищено";
+    renderAll();
+  }
+
+  function handlePhotoInput(event, incId) {
+    const file = event.target.files[0];
+    if (file) uploadIncidentPhoto(incId, file);
+  }
+
+  function handlePhotoDrop(event, incId) {
+    event.preventDefault();
+    event.currentTarget.classList.remove("dragover");
+    const file = event.dataTransfer.files[0];
+    if (file) uploadIncidentPhoto(incId, file);
+  }
+
+  async function uploadIncidentPhoto(incId, file) {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("caption", file.name);
+    document.getElementById("statusLine").innerText = "⏳ Завантаження фото та читання EXIF...";
+    const res = await fetch(`/api/incidents/${incId}/upload`, { method: "POST", body: fd });
+    state = await res.json();
+    const m = state.uploaded_media || {};
+    document.getElementById("statusLine").innerText = m.exif_lat
+      ? `📸 Фото додано! EXIF GPS знайдено: ${m.exif_lat}, ${m.exif_lon}`
+      : "📸 Фото прикріплено (EXIF GPS відсутній у файлі)";
+    renderAll();
+    selectIncident(incId);
+  }
+
+  async function deleteMedia(mediaId) {
+    const res = await fetch(`/api/media/${mediaId}`, { method: "DELETE" });
+    state = await res.json();
+    renderAll();
+    if (selectedIncId) selectIncident(selectedIncId);
+  }
+
+
+  function renderAll() {
+    document.getElementById("mediaBadge").innerText = (state.media_pins || []).length;
+    document.getElementById("nasaBadge").innerText = (state.nasa_fires || []).length;
+    document.getElementById("poiBadge").innerText = (state.pois || []).length;
+    document.getElementById("incCnt").innerText = (state.incidents || []).length;
+    document.getElementById("objCnt").innerText = (state.objects || []).length;
+    const satSel = document.getElementById("satTargetIncSel");
+    if (satSel) {
+      const incs = state.incidents || [];
+      satSel.innerHTML = incs.length
+        ? incs.map(i => `<option value="${i.id}" ${i.id === selectedIncId ? "selected" : ""}>#${i.id} ${esc(i.city_name)}</option>`).join("")
+        : '<option value="">Спочатку створіть інцидент</option>';
+    }
+  
+    renderChannelsTable();
+    renderFeed();
+    renderIncidents();
+    renderDossier();
+    renderAnalytics();
+    renderMap();
+  }
+
+  function renderChannelsTable() {
+    const tbody = document.getElementById("channelsTableBody");
+    if (!state.channels.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">Список порожній. Додайте публічний канал вище.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = state.channels.map(c => {
+      const statusHtml = c.last_error
+        ? `<span class="err-txt">✖ ${esc(c.last_error)}</span>`
+        : `<span class="ok-txt">${c.last_checked ? "✓ " + esc(c.last_checked) : "Очікує перевірки"}</span>`;
+      return `
+        <tr data-username="${esc(c.username)}">
+          <td><input type="checkbox" class="ch-enable" ${c.enabled ? "checked" : ""} /></td>
+          <td><b>@${esc(c.username)}</b></td>
+          <td><input type="text" class="ch-note" value="${esc(c.note)}" placeholder="Нотатка..." /></td>
+          <td>${c.total_posts} / <b style="color:#38bdf8">${c.relevant_posts}</b></td>
+          <td>${statusHtml}</td>
+          <td><button class="danger" onclick="removeChannel('${esc(c.username)}')">Видалити</button></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function renderFeed() {
+    const an = state.analytics || {};
+    document.getElementById("filterStats").innerText = `відсіяно шуму: ${an.filtered_noise_posts || 0}`;
+    document.getElementById("postCount").innerText = state.raw_posts.length;
+
+    const feed = document.getElementById("rawFeed");
+    feed.innerHTML = state.raw_posts.map(p => {
+      const tm = p.published_at ? p.published_at.slice(0, 16).replace("T", " ") : "";
+      return `
+        <div class="post-card ${p.category}">
+          <div class="post-meta">
+            <span><b>@${esc(p.channel)}</b> [${esc(p.category)}] | ${tm}</span>
+            ${p.url !== "#" ? `<a href="${esc(p.url)}" target="_blank">джерело ↗</a>` : ""}
+          </div>
+          <div>${esc(p.text).replace(/\n/g, "<br>")}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderIncidents() {
+    const stFilter = document.getElementById("incStatusFilter").value;
+    const listBox = document.getElementById("incidentsList");
+    const items = (state.incidents || []).filter(i => stFilter === "ALL" || i.status === stFilter);
+
+    if (!items.length) {
+      listBox.innerHTML = '<div style="color:#64748b; padding:10px;">Немає високовпевнених інцидентів (≥80%). Натисніть «🔥 NASA FIRMS» або «🔄 Оновити TG».</div>';
+      return;
+    }
+
+    listBox.innerHTML = items.map(inc => {
+      const badges = [];
+      if (inc.has_tg) badges.push('<span class="tag UAV">TG</span>');
+      if (inc.has_nasa) badges.push('<span class="tag NASA_THERMAL">NASA</span>');
+      if (inc.incident_type === "POI_THERMAL") badges.push('<span class="tag MANUAL">POI</span>');
+      if (inc.media && inc.media.length) badges.push(`<span class="tag CONFIRMED">📎 ${inc.media.length}</span>`);
+      const selCls = inc.id === selectedIncId ? "selected" : "";
+      return `
+        <div class="ev-item ${selCls}" onclick="selectIncident(${inc.id})">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <div><span class="tag ${esc(inc.status)}">${esc(inc.status)}</span> ${badges.join(" ")}</div>
+            <span style="color:#38bdf8; font-weight:bold;">${inc.confidence}%</span>
+          </div>
+          <div style="margin-bottom:3px;"><b>${esc(inc.title)}</b></div>
+          <div style="color:#94a3b8; font-size:10px;">${esc(inc.city_name)} | ${esc(inc.updated_at)}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function selectIncident(incId) {
+    selectedIncId = incId;
+    renderIncidents();
+    const inc = (state.incidents || []).find(i => i.id === incId);
+    if (!inc) return;
+
+    map.setView([inc.lat, inc.lon], Math.max(map.getZoom(), 10));
+
+    const tgList = inc.tg_reports || [];
+    const tgHtml = tgList.length
+      ? tgList.map(r => {
+          const tm = r.time ? r.time.slice(11, 16) : "";
+          const link = (r.url && r.url !== "#")
+            ? ` <a href="${esc(r.url)}" target="_blank" style="color:#38bdf8;">[пост ↗]</a>`
+            : "";
+          return `
+            <div class="src-box">
+              <div style="color:#64748b; font-size:10px;"><b>@${esc(r.channel)}</b> [${esc(r.event_type)}] ${tm}${link}</div>
+              <div>${esc(r.text)}</div>
+            </div>
+          `;
+        }).join("")
+      : `<div style="color:#64748b;">${esc(inc.tg_summary) || "Поки немає ТГ постів"}</div>`;
+
+    const nasaList = inc.nasa_points || [];
+    const nasaHtml = nasaList.length
+      ? nasaList.map(n => `
+          <div class="src-box nasa">
+            <b>${esc(n.satellite)}</b> | FRP: <b>${n.frp} MW</b> | ${esc(n.acq_datetime)}
+          </div>
+        `).join("")
+      : `<div style="color:#fb923c;">${esc(inc.nasa_summary) || "—"}</div>`;
+
+    const insp = document.getElementById("incInspector");
+    const mediaList = inc.media || [];
+    const mediaHtml = mediaList.map(m => `
+      <div class="media-card">
+        <a href="${esc(m.url)}" target="_blank"><img src="${esc(m.url)}" alt="evidence" /></a>
+        <div style="margin-top:3px; color:#cbd5e1;"><b>${esc(m.source_type)}</b></div>
+        ${m.exif_lat ? `<div style="color:#4ade80;">📍 EXIF: ${m.exif_lat}, ${m.exif_lon}</div>` : ""}
+        ${m.camera_model ? `<div style="color:#94a3b8;">📷 ${esc(m.camera_model)}</div>` : ""}
+        <div style="display:flex; justify-content:space-between; margin-top:3px;">
+          <span style="color:#64748b;">${esc(m.caption).slice(0, 18)}</span>
+          <span style="color:#f87171; cursor:pointer;" onclick="deleteMedia(${m.id})">[×]</span>
+        </div>
+      </div>
+    `).join("");
+    insp.style.display = "flex";
+    insp.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <b style="color:#38bdf8;">Інцидент #${inc.id} (${inc.confidence}%)</b>
+        <span style="color:#64748b; font-size:10px;">${inc.lat}, ${inc.lon}</span>
+      </div>
+      <div style="color:#e2e8f0;"><b>${esc(inc.title)}</b></div>
+      <div class="row">
+        <select id="inspStatus" style="flex:1;">
+          <option value="NEW" ${inc.status === "NEW" ? "selected" : ""}>🆕 NEW</option>
+          <option value="CONFIRMED" ${inc.status === "CONFIRMED" ? "selected" : ""}>✅ CONFIRMED</option>
+          <option value="FALSE_ALARM" ${inc.status === "FALSE_ALARM" ? "selected" : ""}>⚪ FALSE_ALARM</option>
+        </select>
+        <button class="green" onclick="saveIncidentChanges(${inc.id})">💾 Зберегти</button>
+      </div>
+      <textarea id="inspNotes" rows="2" placeholder="Нотатка аналітика...">${esc(inc.notes)}</textarea>
+      <button class="purple" onclick="inspectIncidentSat(${inc.id})">
+        🛰 Детальні знімки До/Після + Diff
+      </button>
+      <div class="drop-zone" id="photoDropZone"
+           onclick="document.getElementById('photoInput').click()"
+           ondragover="event.preventDefault(); this.classList.add('dragover');"
+           ondragleave="this.classList.remove('dragover');"
+           ondrop="handlePhotoDrop(event, ${inc.id})">
+        📎 Перетягни фото сюди або клікни (витягує EXIF GPS)
+        <input type="file" id="photoInput" accept="image/*" style="display:none;" onchange="handlePhotoInput(event, ${inc.id})" />
+      </div>
+      ${mediaList.length ? `<div class="media-grid">${mediaHtml}</div>` : ""}
+      <div style="margin-top:4px;"><b style="color:#38bdf8;">Усі джерела Telegram (${tgList.length}):</b>${tgHtml}</div>
+      <div style="margin-top:4px;"><b style="color:#fb923c;">Супутникові фіксації NASA (${nasaList.length}):</b>${nasaHtml}</div>
+    `;
+  }
+  function inspectIncidentSat(incId) {
+    const inc = (state.incidents || []).find(i => i.id === incId);
+    if (inc) inspectSatellitePoint(inc.lat, inc.lon, inc.title);
+  }
+
+  function inspectNasaIdx(idx) {
+    const f = (state.nasa_fires || [])[idx];
+    if (f) inspectSatellitePoint(f.lat, f.lon, `NASA ${f.nearest_city} (${f.frp} MW)`);
+  }
+
+  function inspectPoiIdx(idx) {
+    const p = (state.pois || [])[idx];
+    if (p) inspectSatellitePoint(p.lat, p.lon, `${p.name} [${p.category}]`);
+  }
+
+  function createIncFromNasaIdx(idx) {
+    const f = (state.nasa_fires || [])[idx];
+    if (f) {
+      createIncidentAt(
+        `Теплова аномалія: ${f.nearest_city} (${f.frp} MW)`,
+        f.lat, f.lon,
+        `NASA ${f.satellite}, ${f.acq_datetime}`
+      );
+    }
+  }
+
+  async function saveIncidentChanges(incId) {
+    const status = document.getElementById("inspStatus").value;
+    const notes = document.getElementById("inspNotes").value;
+    const res = await fetch(`/api/incidents/${incId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status, notes })
+    });
+    state = await res.json();
+    document.getElementById("statusLine").innerText = `✅ Інцидент #${incId} оновлено (${status})`;
+    renderAll();
+    selectIncident(incId);
+  }
+
+  function reloadCurrentSat() {
+    if (currentSatTarget) {
+      inspectSatellitePoint(currentSatTarget.lat, currentSatTarget.lon, currentSatTarget.label);
+    }
+  }
+
+  function clearSatOverlay() {
+    satOverlayLayer.clearLayers();
+    satOverlayLayer.clearLayers();
+    if (sarTileLayer) {
+      map.removeLayer(sarTileLayer);
+      sarTileLayer = null;
+    }
+  }
+
+  function overlaySceneByIdx(idx) {
+    const s = lastSatScenes[idx];
+    if (!s || !s.bbox) return;
+    const mode = document.getElementById("satModeSel").value;
+    const imgUrl = (mode === "swir" && s.swir_url) ? s.swir_url : (s.cropped_url || s.thumbnail);
+    if (!imgUrl) return;
+    satOverlayLayer.clearLayers();
+    L.imageOverlay(imgUrl, s.bbox, { opacity: 0.92 }).addTo(satOverlayLayer);
+    L.rectangle(s.bbox, { color: "#a855f7", weight: 2, fill: false }).addTo(satOverlayLayer);
+    map.fitBounds(s.bbox);
+    document.getElementById("statusLine").innerText = `🛰 Накладено Sentinel-2: ${s.datetime}`;
+  }
+
+  function updateSwipeUI() {
+    const bIdx = parseInt(document.getElementById("cmpBeforeSel").value);
+    const aIdx = parseInt(document.getElementById("cmpAfterSel").value);
+    const mode = document.getElementById("satModeSel").value;
+    const sB = lastSatScenes[bIdx];
+    const sA = lastSatScenes[aIdx];
+    if (!sB || !sA) return;
+    const uB = (mode === "swir" && sB.swir_url) ? sB.swir_url : (sB.cropped_url || sB.thumbnail);
+    const uA = (mode === "swir" && sA.swir_url) ? sA.swir_url : (sA.cropped_url || sA.thumbnail);
+    document.getElementById("swipeImgBefore").src = uB;
+    document.getElementById("swipeImgAfter").src = uA;
+    onSwipeSlide();
+  }
+
+  function onSwipeSlide() {
+    const val = document.getElementById("swipeRange").value;
+    document.getElementById("swipeImgAfter").style.clipPath = `inset(0 0 0 ${val}%)`;
+    document.getElementById("swipeDiv").style.left = `${val}%`;
+  }
+
+  async function runChangeDiff() {
+    const bIdx = parseInt(document.getElementById("cmpBeforeSel").value);
+    const aIdx = parseInt(document.getElementById("cmpAfterSel").value);
+    const mode = document.getElementById("satModeSel").value;
+    const sB = lastSatScenes[bIdx];
+    const sA = lastSatScenes[aIdx];
+    if (!sB || !sA) return;
+
+    const uB = (mode === "swir" && sB.swir_diff_url) ? sB.swir_diff_url : sB.diff_cog_url;
+    const uA = (mode === "swir" && sA.swir_diff_url) ? sA.swir_diff_url : sA.diff_cog_url;
+    const resBox = document.getElementById("diffResultBox");
+    resBox.innerHTML = '<div style="color:#94a3b8; margin-top:6px;">⏳ Завантаження та попіксельний аналіз змін (NumPy)...</div>';
+
+    const res = await fetch("/api/satellite/diff", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ before_url: uB, after_url: uA })
+    });
+    const data = await res.json();
+    if (data.error) {
+      resBox.innerHTML = `<div style="color:#f87171; margin-top:6px;">✖ ${esc(data.error)}</div>`;
+      return;
+    }
+
+    lastDiffImgUrl = data.diff_image;
+    lastDiffBounds = sA.bbox;
+    resBox.innerHTML = `
+      <div style="margin-top:6px; color:#fca5a5;">
+        Змін виявлено: <b>${data.change_pct}%</b> (🔥 спалахи: ${data.hot_pct}% | ⬛ гарь: ${data.burn_pct}%)
+      </div>
+      <button class="orange" style="width:100%; margin-top:5px;" onclick="overlayDiffOnMap()">
+        🗺 Покласти Diff-карту змін на мапу
+      </button>
+      <button class="green" style="width:100%; margin-top:4px;" onclick="attachDiffToIncident()">📌 Прикріпити Diff до інциденту</button>
+      <img src="${data.diff_image}" style="width:100%; margin-top:6px; border:1px solid #ef4444; border-radius:4px;" />
+    `;
+  }
+
+  function overlayDiffOnMap() {
+    if (!lastDiffImgUrl || !lastDiffBounds) return;
+    satOverlayLayer.clearLayers();
+    L.imageOverlay(lastDiffImgUrl, lastDiffBounds, { opacity: 0.94 }).addTo(satOverlayLayer);
+    L.rectangle(lastDiffBounds, { color: "#ef4444", weight: 2, fill: false }).addTo(satOverlayLayer);
+    map.fitBounds(lastDiffBounds);
+    document.getElementById("statusLine").innerText = "🔥 Diff-маска змін накладена на мапу";
+  }
+
+async function attachSatSceneToIncident(idx) {
+    const selVal = document.getElementById("satTargetIncSel")?.value;
+    const incId = parseInt(selVal) || selectedIncId || ((state.incidents || [])[0] && state.incidents[0].id);
+    if (!incId) {
+      alert("Спочатку створіть або оберіть інцидент!");
+      return;
+    }
+
+    const s = lastSatScenes[idx];
+    if (!s) return;
+    const mode = document.getElementById("satModeSel").value;
+    const url = mode === "sar"
+      ? (s.zoomed_preview || s.fallback_preview)
+      : ((mode === "swir" && s.swir_url) ? s.swir_url : (s.cropped_url || s.thumbnail));
+    const caption = mode === "sar"
+      ? `Sentinel-1 SAR (${s.datetime}, ${s.orbit})`
+      : `Sentinel-2 (${s.datetime}, ☁️${s.cloud_cover}%)`;
+    const srcType = mode === "sar" ? "SAR_RADAR" : "SENTINEL2";
+
+    document.getElementById("statusLine").innerText = `⏳ Збереження знімка в Інцидент #${incId}...`;
+    const res = await fetch(`/api/incidents/${incId}/attach_satellite`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image_url: url, caption, source_type: srcType })
+    });
+    state = await res.json();
+    document.getElementById("statusLine").innerText = `✅ Знімок прикріплено до Інциденту #${incId}`;
+    renderAll();
+    switchRightTab("inc");
+    selectIncident(incId);
+  }
+
+  async function attachDiffToIncident() {
+    const selVal = document.getElementById("satTargetIncSel")?.value;
+    const incId = parseInt(selVal) || selectedIncId || ((state.incidents || [])[0] && state.incidents[0].id);
+    if (!incId || !lastDiffImgUrl) {
+      alert("Спочатку створіть або оберіть інцидент!");
+      return;
+    }
+
+    document.getElementById("statusLine").innerText = `⏳ Збереження Diff-мапи в Інцидент #${incId}...`;
+    const res = await fetch(`/api/incidents/${incId}/attach_satellite`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image_url: lastDiffImgUrl, caption: "Sentinel-2 Diff Change Map", source_type: "SAT_DIFF" })
+    });
+    state = await res.json();
+    document.getElementById("statusLine").innerText = `✅ Diff-мапу прикріплено до Інциденту #${incId}`;
+    renderAll();
+    switchRightTab("inc");
+    selectIncident(incId);
+  }
+
+  function overlaySarByIdx(idx) {
+    const s = lastSatScenes[idx];
+    if (!s || !s.tile_url) return;
+    clearSatOverlay();
+    sarTileLayer = L.tileLayer(s.tile_url, { maxZoom: 18, opacity: 0.9 }).addTo(map);
+    map.setView([currentSatTarget.lat, currentSatTarget.lon], 13);
+    document.getElementById("statusLine").innerText = `📡 Накладено радар SAR: ${s.datetime}`;
+  }
+
+  async function inspectSatellitePoint(lat, lon, label) {
+    currentSatTarget = { lat, lon, label };
+    switchRightTab("sat");
+    const radiusKm = document.getElementById("satRadiusSel").value;
+    const mode = document.getElementById("satModeSel").value;
+    document.getElementById("satTargetLabel").innerText = `Ціль: ${label} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+
+    const box = document.getElementById("sentinelTabBox");
+    map.setView([lat, lon], Math.max(map.getZoom(), 12));
+
+    // Branch 1: Sentinel-1 SAR radar imagery (Planetary Computer)
+    if (mode === "sar") {
+      box.innerHTML = '<div style="color:#94a3b8; padding:10px;">⏳ Пошук радарних прольотів Sentinel-1 SAR...</div>';
+      try {
+        const res = await fetch(`/api/satellite/sar?lat=${lat}&lon=${lon}`);
+        const data = await res.json();
+        lastSatScenes = data.scenes || [];
+        if (!lastSatScenes.length) {
+          box.innerHTML = '<div style="color:#f87171; padding:10px;">Не знайдено SAR-знімків за останні 45 днів.</div>';
+          return;
+        }
+        box.innerHTML = lastSatScenes.map((s, idx) => `
+          <div class="sat-card">
+            <div style="display:flex; justify-content:space-between;">
+              <b>📡 ${esc(s.platform)} (${esc(s.collection)})</b>
+              <span style="color:#38bdf8;">${esc(s.orbit)}</span>
+            </div>
+            <div style="color:#94a3b8; font-size:10px; margin-bottom:5px;">${esc(s.datetime)} (працює крізь хмари)</div>
+            <div class="row" style="margin-bottom:4px;">
+              <button class="purple" style="flex:1;" onclick="overlaySarByIdx(${idx})">🗺 SAR на карту</button>
+              <button class="green" onclick="attachSatSceneToIncident(${idx})">📌 В інцидент</button>
+            </div>
+            <a href="${esc(s.zoomed_preview)}" target="_blank">
+              <img src="${esc(s.zoomed_preview)}" alt="Sentinel-1 SAR"
+                   onerror="if(this.src !== '${esc(s.fallback_preview)}' && '${esc(s.fallback_preview)}'){ this.src='${esc(s.fallback_preview)}'; }" />
+            </a>
+          </div>
+        `).join("");
+      } catch (err) {
+        box.innerHTML = '<div style="color:#f87171; padding:10px;">Помилка запиту Sentinel-1 SAR.</div>';
+      }
+      return;
+    }
+
+    // Branch 2: Optical Sentinel-2 L2A (True Color / SWIR + Before/After Diff)
+    box.innerHTML = '<div style="color:#94a3b8; padding:10px;">⏳ Завантаження сцен Sentinel-2...</div>';
+    try {
+      const res = await fetch(`/api/satellite/sentinel?lat=${lat}&lon=${lon}&radius_km=${radiusKm}`);
+      const data = await res.json();
+      lastSatScenes = data.scenes || [];
+      if (!lastSatScenes.length) {
+        box.innerHTML = '<div style="color:#f87171; padding:10px;">Не знайдено сцен Sentinel-2 за останні 45 днів.</div>';
+        return;
+      }
+
+      let compareHtml = "";
+      if (lastSatScenes.length >= 2) {
+        let defaultBefore = lastSatScenes.length - 1;
+        for (let k = lastSatScenes.length - 1; k >= 1; k--) {
+          if (lastSatScenes[k].cloud_cover <= 35) {
+            defaultBefore = k;
+            break;
+          }
+        }
+        const optsB = lastSatScenes.map((s, i) => `<option value="${i}" ${i === defaultBefore ? "selected" : ""}>ДО: ${s.datetime.slice(0, 10)} (☁️${s.cloud_cover}%)</option>`).join("");
+        const optsA = lastSatScenes.map((s, i) => `<option value="${i}" ${i === 0 ? "selected" : ""}>ПІСЛЯ: ${s.datetime.slice(0, 10)} (☁️${s.cloud_cover}%)</option>`).join("");
+
+        compareHtml = `
+          <div class="compare-box">
+            <div style="color:#38bdf8; font-weight:bold; margin-bottom:6px;">⚡ Шторка ДО ↔ ПІСЛЯ + Пошук змін</div>
+            <div class="row"><select id="cmpBeforeSel" onchange="updateSwipeUI()" style="flex:1;">${optsB}</select></div>
+            <div class="row" style="margin-top:4px;"><select id="cmpAfterSel" onchange="updateSwipeUI()" style="flex:1;">${optsA}</select></div>
+            <div class="swipe-wrap">
+              <img id="swipeImgBefore" alt="Before" />
+              <img id="swipeImgAfter" alt="After" />
+              <div class="swipe-divider" id="swipeDiv"></div>
+            </div>
+            <input type="range" id="swipeRange" min="0" max="100" value="50" oninput="onSwipeSlide()" style="width:100%; margin-top:6px; accent-color:#38bdf8;" />
+            <button class="orange" style="width:100%; margin-top:4px;" onclick="runChangeDiff()">🔥 Знайти зміни (NumPy Diff)</button>
+            <div id="diffResultBox"></div>
+          </div>
+        `;
+      }
+
+      const cardsHtml = lastSatScenes.map((s, idx) => {
+        const chosenUrl = (mode === "swir" && s.swir_url) ? s.swir_url : (s.cropped_url || s.thumbnail || "");
+        const fallback = s.cropped_url || s.thumbnail || "";
+        const cloudColor = s.cloud_cover <= 25 ? "#4ade80" : (s.cloud_cover <= 60 ? "#fbbf24" : "#f87171");
+        const sideKm = (s.radius_km * 2).toFixed(1);
+        return `
+          <div class="sat-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b>${esc(s.platform)} (${sideKm}×${sideKm} км)</b>
+              <span style="color:${cloudColor};">☁️ ${s.cloud_cover}%</span>
+            </div>
+            <div style="color:#94a3b8; font-size:10px; margin-bottom:5px;">${esc(s.datetime)} | ${mode === "swir" ? "SWIR ІЧ" : "True Color"}</div>
+            ${chosenUrl ? `
+              <div class="row" style="margin-bottom:4px;">
+                <button class="purple" style="flex:1;" onclick="overlaySceneByIdx(${idx})">🗺 На карту</button>
+                <button class="green" onclick="attachSatSceneToIncident(${idx})">📌 В інцидент</button>
+              </div>
+              <a href="${esc(chosenUrl)}" target="_blank" title="Відкрити 1024×1024 у новій вкладці">
+                <img src="${esc(chosenUrl)}" alt="Sentinel-2 crop"
+                     onerror="if(this.src !== '${esc(fallback)}' && '${esc(fallback)}'){ this.src='${esc(fallback)}'; }" />
+              </a>
+            ` : '<div style="color:#64748b;">Прев\'ю недоступне</div>'}
+          </div>
+        `;
+      }).join("");
+
+      box.innerHTML = compareHtml + cardsHtml;
+      if (lastSatScenes.length >= 2) updateSwipeUI();
+    } catch (err) {
+      box.innerHTML = '<div style="color:#f87171; padding:10px;">Помилка запиту до Sentinel-2 STAC / TiTiler.</div>';
+    }
+  }
+
+  function renderDossier() {
+    const box = document.getElementById("dossierBox");
+    box.innerHTML = (state.objects || []).map(o => {
+      const route = o.dest_name ? `${o.origin_name} → ${o.dest_name}` : o.origin_name;
+      const links = o.reports.map(r => `
+        <div style="margin-top:4px; color:#94a3b8; border-left:2px solid #334155; padding-left:6px;">
+          <b>@${esc(r.channel)}</b>: ${esc(r.text)}
+          ${r.url !== "#" ? `<a href="${esc(r.url)}" target="_blank" style="color:#38bdf8;">[лінк]</a>` : ""}
+        </div>
+      `).join("");
+      return `
+        <div class="ev-item" onclick="map.setView([${o.origin_lat}, ${o.origin_lon}], 8)">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <span class="tag ${esc(o.event_type)}">${esc(o.event_type)}</span>
+            <span style="color:#38bdf8; font-size:10px;">Довіра: ${o.confidence}% (${o.confirmations} дж.)</span>
+          </div>
+          <div><b>${esc(route)}</b></div>
+          ${links}
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderAnalytics() {
+    const an = state.analytics || {};
+    const top = an.top_locations || {};
+    const maxVal = Math.max(1, ...Object.values(top));
+    const bars = Object.entries(top).map(([loc, cnt]) => `
+      <div class="bar-row">
+        <div class="bar-name">${esc(loc)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(cnt / maxVal) * 100}%"></div></div>
+        <div style="width:22px; text-align:right;">${cnt}</div>
+      </div>
+    `).join("");
+
+    const types = Object.entries(an.by_type || {}).map(([k, v]) => `<span class="tag ${esc(k)}">${esc(k)}: ${v}</span>`).join(" ");
+    document.getElementById("analyticsBox").innerHTML = `
+      <div style="margin-bottom:8px; line-height:1.6;">
+        Інцидентів (≥80%): <b>${an.incidents_count || 0}</b><br>
+        Стратегічних POI у базі: <b>${an.poi_count || 0}</b><br>
+        Теплових точок NASA: <b>${an.nasa_count || 0}</b><br>
+        Згадок ТГ: <b>${an.total_events || 0}</b> → Унікальних цілей: <b>${an.dedup_objects || 0}</b>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:10px;">${types || "Немає даних"}</div>
+      <b style="color:#38bdf8;">ТОП локацій за активністю:</b>
+      ${bars || '<div style="color:#64748b; margin-top:4px;">Немає подій за цей період</div>'}
+    `;
+  }
+
+  function renderMap() {
+    poiLayer.clearLayers();
+    tracksLayer.clearLayers();
+    vectorsLayer.clearLayers();
+    nasaLayer.clearLayers();
+    incLayer.clearLayers();
+    etaLayer.clearLayers();
+    mediaLayer.clearLayers();
+
+    // 1. Strategic Infrastructure POIs + Geo-fence rings
+    if (document.getElementById("chkPoi").checked) {
+      (state.pois || []).forEach((p, idx) => {
+        const iconLabel = p.category === "AIRFIELD" ? "✈️" : (p.category === "REFINERY" ? "🏭" : "⚡");
+        L.circle([p.lat, p.lon], {
+          radius: p.radius_km * 1000, color: "#a855f7", fillColor: "#a855f7", fillOpacity: 0.08, weight: 1, dashArray: "3, 4"
+        }).addTo(poiLayer);
+
+        const popupHtml = `
+          <b>${iconLabel} ${esc(p.name)}</b> [${esc(p.category)}]<br>
+          Радіус моніторингу: ${p.radius_km} км | Джерело: ${esc(p.source)}<br>
+          <div style="display:flex; gap:5px; margin-top:6px;">
+            <button style="background:#7c3aed; color:#fff; border:none; padding:4px 7px; border-radius:3px; cursor:pointer; font-size:11px;"
+              onclick="inspectPoiIdx(${idx})">🛰 Знімки До/Після</button>
+            <button style="background:#7f1d1d; color:#fff; border:none; padding:4px 7px; border-radius:3px; cursor:pointer; font-size:11px;"
+              onclick="deletePoi(${p.id})">Видалити POI</button>
+          </div>
+        `;
+        L.circleMarker([p.lat, p.lon], {
+          radius: 5, color: "#e9d5ff", weight: 1.5, fillColor: "#9333ea", fillOpacity: 0.9
+        }).bindTooltip(`${iconLabel} ${p.name}`).bindPopup(popupHtml).addTo(poiLayer);
+      });
+    }
+
+    // 2. Telegram stitched tracks & vectors
+    if (document.getElementById("chkTg").checked) {
+      (state.stitched_tracks || []).forEach(tr => {
+        L.polyline(tr.coords, {
+          color: "#38bdf8", weight: 3, dashArray: "6, 6", opacity: 0.9
+        }).bindTooltip(`Зшитий маршрут (${esc(tr.type)}): ${esc(tr.label)}`).addTo(tracksLayer);
+      });
+
+      (state.objects || []).forEach(o => {
+        const color = COLORS[o.event_type] || "#38bdf8";
+        const reportsHtml = o.reports.map(r => {
+          const tm = r.time ? r.time.slice(11, 16) : "";
+          const link = (r.url && r.url !== "#")
+            ? ` <a href="${esc(r.url)}" target="_blank" style="color:#0284c7; font-weight:bold; text-decoration:none;">[пост ↗]</a>`
+            : "";
+          return `<div style="margin-top:4px;"><b>@${esc(r.channel)}</b> <span style="color:#64748b;">${tm}</span>: ${esc(r.text)}${link}</div>`;
+        }).join("");
+
+        const popupHtml = `
+          <b>${esc(o.event_type)}: ${esc(o.origin_name)}${o.dest_name ? " → " + esc(o.dest_name) : ""}</b><br>
+          Довіра: ${o.confidence}% (Каналів: ${o.confirmations})<br>
+          <hr style="border-color:#334155; margin:4px 0;">
+          ${reportsHtml}
+        `;
+
+        if (o.event_type === "STRIKE" || o.event_type === "AIR_DEFENSE") {
+          L.circle([o.origin_lat, o.origin_lon], {
+            radius: 14000, color: color, fillColor: color, fillOpacity: 0.2, weight: 1.5
+          }).bindPopup(popupHtml).addTo(vectorsLayer);
+        }
+
+        L.circleMarker([o.origin_lat, o.origin_lon], {
+          radius: 5 + Math.min(4, o.confirmations),
+          color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 0.95
+        }).bindPopup(popupHtml).addTo(vectorsLayer);
+
+        if (o.dest_lat && o.dest_lon) {
+          L.polyline([[o.origin_lat, o.origin_lon], [o.dest_lat, o.dest_lon]], {
+            color: color, weight: 2.5, opacity: 0.9
+          }).bindPopup(popupHtml).addTo(vectorsLayer);
+
+          if (o.azimuth !== null) {
+            const arrowIcon = L.divIcon({
+              className: "",
+              html: `<div style="transform: rotate(${o.azimuth}deg); color: ${color}; font-size: 16px; line-height: 16px; text-shadow: 0 0 4px #000;">▲</div>`,
+              iconSize: [16, 16], iconAnchor: [8, 8]
+            });
+            L.marker([o.dest_lat, o.dest_lon], { icon: arrowIcon }).bindPopup(popupHtml).addTo(vectorsLayer);
+          }
+        }
+      });
+    }
+
+    // 3. NASA FIRMS thermal points
+    if (document.getElementById("chkNasa").checked) {
+      (state.nasa_fires || []).forEach((f, idx) => {
+        const radius = f.frp >= 30 ? 7 : (f.frp >= 10 ? 5 : 3.5);
+        const fill = f.frp >= 25 ? "#ef4444" : "#fb923c";
+        const popupHtml = `
+          <b>🔥 NASA FIRMS (${esc(f.satellite)})</b><br>
+          Потужність (FRP): <b>${f.frp} MW</b> | Впевн.: ${esc(f.confidence)}<br>
+          Час: ${esc(f.acq_datetime)}<br>
+          Найближче місто: <b>${esc(f.nearest_city)}</b> (${f.dist_to_city_km} км)<br>
+          <div style="display:flex; gap:5px; margin-top:6px;">
+            <button style="background:#7c3aed; color:#fff; border:none; padding:4px 7px; border-radius:3px; cursor:pointer; font-size:11px;"
+              onclick="inspectNasaIdx(${idx})">🛰 Знімки Sentinel-2 тут</button>
+            <button style="background:#c2410c; color:#fff; border:none; padding:4px 7px; border-radius:3px; cursor:pointer; font-size:11px;"
+              onclick="createIncFromNasaIdx(${idx})">🚨 Інцидент</button>
+          </div>
+        `;
+        L.circleMarker([f.lat, f.lon], {
+          radius: radius, color: "#fef08a", weight: 1, fillColor: fill, fillOpacity: 0.85
+        }).bindPopup(popupHtml).addTo(nasaLayer);
+      });
+    }
+
+    // 4. High-Confidence Incidents
+    if (document.getElementById("chkInc").checked) {
+      (state.incidents || []).forEach(inc => {
+        if (inc.status === "FALSE_ALARM") return;
+        const color = inc.status === "CONFIRMED" ? "#22c55e" : "#f43f5e";
+        const marker = L.circleMarker([inc.lat, inc.lon], {
+          radius: inc.id === selectedIncId ? 11 : 9,
+          color: "#ffffff",
+          weight: inc.id === selectedIncId ? 3 : 2,
+          fillColor: color,
+          fillOpacity: 0.9
+        }).bindTooltip(`🚨 #${inc.id}: ${inc.city_name} (${inc.confidence}%)`);
+
+        marker.on("click", () => {
+          switchRightTab("inc");
+          selectIncident(inc.id);
+        });
+        marker.addTo(incLayer);
+      });
+    }
+    // 5. ETA Flight Rings based on live 120m altitude wind (Open-Meteo)
+    if (document.getElementById("chkEta").checked) {
+      (state.objects || []).forEach(o => {
+        if (!o.eta_points || !o.eta_points.length) return;
+        const pts = [[o.origin_lat, o.origin_lon], ...o.eta_points.map(e => [e.lat, e.lon])];
+        L.polyline(pts, { color: "#fbbf24", weight: 1.5, dashArray: "3, 5", opacity: 0.75 }).addTo(etaLayer);
+      
+        const w = o.wind_info || {};
+        o.eta_points.forEach(ep => {
+          const tip = `⏱ +${ep.min} хв (~${ep.dist_km} км) | Швидк: ${w.ground_speed} км/год (попутно вітер 120м: ${w.tailwind_kmh >= 0 ? "+" : ""}${w.tailwind_kmh} км/год)`;
+          L.circleMarker([ep.lat, ep.lon], {
+            radius: 4, color: "#fbbf24", fillColor: "#0a0e17", fillOpacity: 1, weight: 1.5
+          }).bindTooltip(`+${ep.min} хв`, { permanent: true, direction: "right", className: "eta-label", offset: [5, 0] })
+            .bindPopup(tip)
+            .addTo(etaLayer);
+        });
+      });
+    }
+  
+    // 6. Geotagged EXIF photo markers
+    if (document.getElementById("chkMedia").checked) {
+      (state.media_pins || []).forEach(m => {
+        const pop = `
+          <b>📸 EXIF-локація фото (Інцидент #${m.incident_id})</b><br>
+          ${m.camera_model ? `Камера: ${esc(m.camera_model)}<br>` : ""}
+          ${m.captured_at ? `Час: ${esc(m.captured_at)}<br>` : ""}
+          <a href="${esc(m.url)}" target="_blank"><img src="${esc(m.url)}" style="width:180px; margin-top:5px; border-radius:4px;" /></a>
+        `;
+        L.circleMarker([m.exif_lat, m.exif_lon], {
+          radius: 7, color: "#f472b6", fillColor: "#db2777", fillOpacity: 0.9, weight: 2
+        }).bindTooltip("📸 EXIF Фото").bindPopup(pop).addTo(mediaLayer);
+      });
+    }
+  }
+
+  setTimeout(() => map.invalidateSize(), 150);
+  let schedEnabled = true;
+
+  async function syncSchedulerUI() {
+    try {
+      const res = await fetch("/api/scheduler");
+      const s = await res.json();
+      schedEnabled = s.enabled;
+      const btn = document.getElementById("btnSched");
+      if (btn) {
+        btn.classList.toggle("active-toggle", schedEnabled);
+        btn.innerText = schedEnabled ? `⏱ Авто: ВКЛ (${s.tg_interval_min}хв)` : "⏱ Авто: ВИМК";
+      }
+    } catch (e) {}
+  }
+
+  async function toggleScheduler() {
+    await fetch("/api/scheduler", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: !schedEnabled, tg_interval_min: 3, nasa_interval_min: 30, nasa_window: "24h" })
+    });
+    await syncSchedulerUI();
+  }
+
+  setInterval(() => {
+    if (schedEnabled) {
+      loadState();
+      syncSchedulerUI();
+    }
+  }, 45000);
+
+  syncSchedulerUI();
+  loadState();
+</script>
+</body>
+</html>
